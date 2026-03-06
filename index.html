@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>// MARKET :: [RESTRICTED_ACCESS] // v7.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0b0b0b;
+            background-image: radial-gradient(rgba(0, 255, 0, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            font-family: 'Courier New', Courier, monospace;
+            color: #1a9e1a;
+            min-height: 100vh;
+            padding: 20px;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        /* CRT EFFECT */
+        body::after {
+            content: "";
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,255,0,0.02) 1px, transparent 2px);
+            pointer-events: none; z-index: 9999;
+            animation: flicker 0.15s infinite;
+        }
+        @keyframes flicker { 0%, 100% { opacity: 0.9; } 50% { opacity: 1; } }
+
+        /* AUTH MODAL */
+        #auth-gate {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 5000; display: flex; align-items: center; justify-content: center;
+        }
+
+        .auth-box {
+            width: 420px; border: 2px solid #1a9e1a; background: #030703;
+            padding: 30px; box-shadow: 0 0 30px #060;
+        }
+
+        input {
+            width: 100%; background: #000; border: 1px solid #1a9e1a;
+            color: #1a9e1a; padding: 12px; margin: 8px 0; font-family: inherit;
+            outline: none;
+        }
+
+        .btn {
+            width: 100%; background: #1a9e1a; color: #000; padding: 12px;
+            border: none; cursor: pointer; font-family: inherit; font-weight: bold; margin-top: 10px;
+        }
+
+        .error-msg { color: #ff3e3e; font-size: 11px; margin-top: 10px; display: none; }
+
+        /* MAIN SYSTEM */
+        #main-system { display: none; }
+        .container { max-width: 1000px; margin: 0 auto; border: 2px solid #1a9e1a; background: #030703; padding: 20px; position: relative; }
+        
+        .status-bar { 
+            background: #1a9e1a; color: #000; padding: 8px 15px; 
+            display: flex; justify-content: space-between; margin-bottom: 20px; 
+            font-size: 12px; font-weight: bold;
+        }
+
+        /* SHOP GRID */
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        .item-card { border: 1px solid #1a9e1a; padding: 15px; background: rgba(0, 20, 0, 0.5); }
+        .item-img { 
+            width: 100%; height: 180px; background: #111; margin-bottom: 10px;
+            filter: grayscale(1) sepia(100%) hue-rotate(70deg); overflow: hidden;
+        }
+        .item-img img { width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
+        .buy-btn { width: 100%; background: transparent; border: 1px solid #1a9e1a; color: #1a9e1a; padding: 10px; cursor: pointer; font-family: inherit; }
+        .buy-btn:hover { background: #1a9e1a; color: #000; }
+
+        /* CART MODAL */
+        #cart-modal { 
+            display: none; position: fixed; top: 50%; left: 50%; 
+            transform: translate(-50%, -50%); width: 450px; 
+            background: #000; border: 2px solid #1a9e1a; padding: 20px; z-index: 6000; 
+        }
+        .cart-item { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px dotted #1a9e1a; padding-bottom: 5px; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 5500; }
+        
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="auth-gate">
+    <div class="auth-box">
+        <div style="text-align:center; margin-bottom:20px;">
+            <h3>// ACCESS_GATE_v7</h3>
+            <p style="font-size: 10px; color: #555;">SECURITY PROTOCOL: ACTIVE</p>
+        </div>
+        <p style="font-size:10px; color:#888;">> [NOTICE] LATIN ONLY. PWD MIN 6 CHARS.</p>
+        <input type="text" id="username" placeholder="USERNAME" autocomplete="off">
+        <input type="password" id="password" placeholder="PASSWORD">
+        <div style="display:flex; justify-content:space-between; padding:10px; background:#081108; border:1px dashed #1a9e1a; margin:10px 0;">
+            <span>VERIFY:</span> <span id="captcha-text"></span>
+        </div>
+        <input type="text" id="captcha-input" placeholder="RESULT">
+        <div id="auth-error" class="error-msg"></div>
+        <button class="btn" onclick="validateAuth()">[ AUTHENTICATE ]</button>
+    </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="toggleCart()"></div>
+
+<div id="main-system">
+    <div class="container">
+        <div class="status-bar">
+            <span>NODE: BLACK_LABEL</span>
+            <span class="blink">● ENCRYPTED</span>
+            <span id="user-display">USER: NULL</span>
+            <button onclick="toggleCart()" style="background:#000; color:#1a9e1a; border:1px solid #1a9e1a; cursor:pointer; padding: 0 5px;">
+                [ CART: <span id="cart-count">0</span> ]
+            </button>
+        </div>
+        <div class="shop-grid" id="catalog"></div>
+    </div>
+</div>
+
+<div id="cart-modal">
+    <div style="display:flex; justify-content:space-between; border-bottom:1px solid #1a9e1a; padding-bottom:10px; margin-bottom:15px;">
+        <span>// BUFFER_MANIFEST</span>
+        <span onclick="toggleCart()" style="cursor:pointer;">[CLOSE]</span>
+    </div>
+    <div id="cart-content"></div>
+    <div style="margin-top:20px; border-top:1px solid #1a9e1a; padding-top:10px;">
+        <p>TOTAL: <span id="total-price">0.0000</span> BTC</p>
+        <button class="btn" onclick="alert('DECENTRALIZED GATEWAY OFFLINE')">PROCEED_TO_CHECKOUT</button>
+    </div>
+</div>
+
+<script>
+    let captchaResult = 0;
+    let cart = [];
+
+    const products = [
+        { id: 1, name: 'VOID HOODIE v1', price: 0.0025, img: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=500' },
+        { id: 2, name: 'CYBER MASK x2', price: 0.0015, img: 'https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?w=500' },
+        { id: 3, name: 'GHOST STEP 01', price: 0.0042, img: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500' },
+        { id: 4, name: 'CARGO "HACK"', price: 0.0031, img: 'https://images.unsplash.com/photo-1517438476312-10d79c077509?w=500' }
+    ];
+
+    function genCaptcha() {
+        const a = Math.floor(Math.random() * 10);
+        const b = Math.floor(Math.random() * 10);
+        captchaResult = a + b;
+        document.getElementById('captcha-text').innerText = `${a} + ${b}`;
+    }
+
+    function validateAuth() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        const c = document.getElementById('captcha-input').value;
+        const err = document.getElementById('auth-error');
+        const latin = /^[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+$/;
+
+        err.style.display = 'none';
+        if (!latin.test(u) || !latin.test(p)) { err.innerText = "FATAL: NON-LATIN CHARS DETECTED."; err.style.display = 'block'; return; }
+        if (p.length < 6) { err.innerText = "SECURITY: PASSWORD TOO SHORT (MIN 6)."; err.style.display = 'block'; return; }
+        if (parseInt(c) !== captchaResult) { err.innerText = "ERROR: CAPTCHA FAILED."; err.style.display = 'block'; genCaptcha(); return; }
+
+        document.getElementById('auth-gate').style.display = 'none';
+        document.getElementById('main-system').style.display = 'block';
+        document.getElementById('user-display').innerText = `USER: ${u.toUpperCase()}`;
+        renderShop();
+    }
+
+    function renderShop() {
+        const catalog = document.getElementById('catalog');
+        catalog.innerHTML = products.map(p => `
+            <div class="item-card">
+                <div class="item-img"><img src="${p.img}"></div>
+                <div class="item-title">> ${p.name}</div>
+                <div class="item-price">${p.price} BTC</div>
+                <button class="buy-btn" onclick="addToCart(${p.id})">[ ADD_TO_BUFFER ]</button>
+            </div>
+        `).join('');
+    }
+
+    function addToCart(id) {
+        const item = products.find(p => p.id === id);
+        cart.push({...item, cartId: Date.now()});
+        document.getElementById('cart-count').innerText = cart.length;
+        console.log(`SYS: Added ${item.name}`);
+    }
+
+    function toggleCart() {
+        const m = document.getElementById('cart-modal');
+        const o = document.getElementById('overlay');
+        const show = m.style.display !== 'block';
+        m.style.display = show ? 'block' : 'none';
+        o.style.display = show ? 'block' : 'none';
+        if(show) renderCart();
+    }
+
+    function renderCart() {
+        const cont = document.getElementById('cart-content');
+        const totalDisp = document.getElementById('total-price');
+        let total = 0;
+        if(cart.length === 0) {
+            cont.innerHTML = "<p style='color:#444;'>BUFFER IS EMPTY...</p>";
+        } else {
+            cont.innerHTML = cart.map(item => {
+                total += item.price;
+                return `
+                <div class="cart-item">
+                    <span>> ${item.name}</span>
+                    <span>${item.price} <button onclick="removeFromCart(${item.cartId})" style="color:red; background:none; border:none; cursor:pointer; margin-left:10px;">[X]</button></span>
+                </div>`;
+            }).join('');
+        }
+        totalDisp.innerText = total.toFixed(4);
+    }
+
+    function removeFromCart(cartId) {
+        cart = cart.filter(i => i.cartId !== cartId);
+        document.getElementById('cart-count').innerText = cart.length;
+        renderCart();
+    }
+
+    genCaptcha();
+</script>
+</body>
+</html>
